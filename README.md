@@ -1,82 +1,81 @@
-# Patient Drop-off Prediction & Intervention System
+# Profit Management Engine: Customer Churn and Retention Prioritization
 
-This project predicts patient drop-off risk (e.g., missed follow-ups, treatment non-adherence) and prioritizes clinical interventions using a dual-gate decision framework.
+This project predicts customer churn risk and prioritizes retention spend using a dual-gate framework based on risk and estimated customer value (LTV proxy).
 
-## Clinical Objective
+## Business Objective
 
-- Predict each patient's risk of disengagement from treatment or follow-up
-- Estimate patient priority score (proxy using engagement and treatment duration features)
-- Recommend intervention strategies only when clinically justified
+- Predict probability of churn for each customer
+- Estimate customer value using revenue and tenure signals
+- Prioritize retention actions where both churn risk and value justify intervention
 
-## Dual-Gate Decision Framework
+## Dual-Gate Framework
 
-- Gate 1 (Risk): Identify patients with high risk of treatment drop-off
-- Gate 2 (Value): Among them, prioritize patients with high clinical importance / engagement
+- Gate 1 (Risk): identify customers above a churn-probability threshold
+- Gate 2 (Value): identify customers above an LTV threshold (quantile-based)
 
 ## Decision Logic
 
-- High risk + High priority -> Immediate Intervention
-- High risk + Low priority -> Basic Follow-up
-- Low risk + High priority -> Monitor Closely
-- Low risk + Low priority -> Routine Care
+- High Risk + High Value -> `Retain`
+- High Risk + Low Value -> `Let Churn`
+- Low Risk + High Value -> `Monitor`
+- Low Risk + Low Value -> `Minimal Priority`
 
 ## Pipeline Overview
 
-- Data preprocessing and cleaning
+- Data loading and cleaning (Telco churn dataset)
 - Feature engineering:
-  - Patient engagement metrics (e.g., visit frequency, tenure)
-  - Treatment duration indicators
-  - Derived ratios (engagement consistency, service utilization)
-- Patient segmentation (New, Ongoing, Long-term)
-- Model development and comparison:
+  - Revenue and tenure-based ratios
+  - New customer flag and tenure groups
+  - Service adoption counts
+- Model training and comparison:
   - Logistic Regression
   - Random Forest
-  - XGBoost
-- Clinical insight layer:
-  - Risk variation across patient groups
-  - Early-stage vs long-term patient drop-off patterns
-  - High-engagement vs low-engagement patient behavior
-- Decision support outputs:
-  - Risk score per patient
-  - Priority score
-  - Intervention recommendation category
-
-## Key Features
-
-- Predictive modeling for patient adherence and engagement risk
-- Data-driven care prioritization using a dual-gate framework
-- Interpretable outputs for clinical decision support
-- Modular pipeline adaptable to electronic health record (EHR) systems
+  - XGBoost (if installed)
+- Scoring and action assignment:
+  - Churn probability
+  - Estimated LTV (`MonthlyCharges * tenure`)
+  - Retention segment and recommendation
+- Business reporting:
+  - Segment summary and revenue-at-risk insights
+  - Churn trend visualizations and retention matrix
 
 ## Run
+
+From project root:
 
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
-python churn_pipeline.py --data patient_data.csv --output-dir outputs
+pip install -r telco_churn/requirements.txt
+python telco_churn/churn_pipeline.py \
+  --data telco_churn/WA_Fn-UseC_-Telco-Customer-Churn.csv \
+  --output-dir telco_churn/outputs
 ```
 
 Optional thresholds:
 
 ```bash
-python churn_pipeline.py \
-  --data patient_data.csv \
-  --output-dir outputs \
-  --risk-threshold 0.60 \
-  --priority-quantile 0.75
+python telco_churn/churn_pipeline.py \
+  --data telco_churn/WA_Fn-UseC_-Telco-Customer-Churn.csv \
+  --output-dir telco_churn/outputs \
+  --churn-threshold 0.60 \
+  --ltv-quantile 0.75
 ```
 
 ## Output Artifacts
 
-- Patient risk scoring reports
-- Care prioritization recommendations
-- Model performance metrics
-- Feature importance and interpretability outputs
-- Visualization of patient risk segmentation
+- `model_comparison.csv`
+- `customer_risk_scoring.csv`
+- `customer_retention_prioritization.csv`
+- `retention_segment_summary.csv`
+- `business_insights.txt`
+- `confusion_matrix_<best_model>.csv`
+- `classification_report_<model>.txt`
+- `feature_importance_<best_model>.csv` (if supported by model)
+- Charts: churn by contract, churn by tenure group, retention matrix, and top feature importance
 
 ## Quick Interpretation
 
-- Use model comparison metrics (ROC-AUC, F1) to select best model
-- Use prioritization outputs to target high-risk patients for intervention
-- Use visualizations to support clinical and operational decision-making
+- Use `model_comparison.csv` (ROC-AUC, F1) to choose the best model
+- Focus retention budget on `High Risk / High Value` customers
+- Use segment and matrix outputs to align marketing and retention strategy with expected financial impact
